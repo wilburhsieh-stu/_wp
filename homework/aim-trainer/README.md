@@ -62,7 +62,7 @@ server.js：後端核心邏輯，包含 Express 伺服器設定與排行榜 API 
 
 package.json：專案的身分證，記錄依賴套件 (Express) 與執行指令。
 
-public/index.html：包含所有的 HTML 架構、CSS 樣式設計與前端遊戲邏輯 (JavaScript)。
+index.html：包含所有的 HTML 架構、CSS 樣式設計與前端遊戲邏輯 (JavaScript)。
 
 ---
 
