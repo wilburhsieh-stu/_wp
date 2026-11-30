@@ -1,3 +1,4 @@
+<!-- public/index.html -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -5,6 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Aim Trainer Lite</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #121212;
@@ -13,45 +17,48 @@
             flex-direction: column;
             align-items: center;
             margin: 0;
-            padding: 20px;
+            padding: 16px;
             user-select: none;
         }
-        #game-container {
-            width: 800px;
-            height: 500px;
-            background-color: #1e1e1e;
-            border: 2px solid #333;
-            border-radius: 8px;
-            position: relative;
-            overflow: hidden;
-            cursor: crosshair;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-            margin-bottom: 20px;
-        }
-        .target {
-            width: 40px;
-            height: 40px;
-            background-color: #ff4757;
-            border-radius: 50%;
-            position: absolute;
-            transform: translate(-50%, -50%);
-            box-shadow: 0 0 10px #ff4757;
-            transition: transform 0.1s;
-        }
-        .target:active {
-            transform: translate(-50%, -50%) scale(0.9);
-        }
-        #stats {
-            width: 800px;
+        #controls {
+            width: 92vw;
+            max-width: 1280px;
             display: flex;
             justify-content: space-between;
-            font-size: 24px;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            background: #1e1e1e;
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            margin-bottom: 12px;
+        }
+        .stat-group {
+            display: flex;
+            gap: 24px;
+            font-size: 20px;
             font-weight: bold;
-            margin-bottom: 10px;
+        }
+        .sens-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+        }
+        .sens-group input[type="range"] {
+            width: 140px;
+            cursor: pointer;
+            accent-color: #2ed573;
+        }
+        #sens-value {
+            min-width: 48px;
+            font-weight: bold;
+            color: #2ed573;
         }
         button {
-            padding: 10px 20px;
-            font-size: 18px;
+            padding: 10px 22px;
+            font-size: 16px;
             background-color: #2ed573;
             color: #121212;
             border: none;
@@ -60,14 +67,98 @@
             font-weight: bold;
         }
         button:hover { background-color: #27ae60; }
-        button:disabled { background-color: #555; cursor: not-allowed; }
-        
+        button:disabled { background-color: #555; color: #aaa; cursor: not-allowed; }
+
+        /* 加大後的遊玩空間 */
+        #game-container {
+            width: 92vw;
+            max-width: 1280px;
+            height: 70vh;
+            min-height: 550px;
+            background-color: #1a1a1a;
+            border: 2px solid #333;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            cursor: crosshair;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+            margin-bottom: 20px;
+        }
+
+        /* 標靶 */
+        .target {
+            width: 44px;
+            height: 44px;
+            background-color: #ff4757;
+            border-radius: 50%;
+            position: absolute;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 12px rgba(255, 71, 87, 0.8);
+            pointer-events: none;
+        }
+
+        /* 自訂 FPS 準心 */
+        #crosshair {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            margin-left: -10px;
+            margin-top: -10px;
+            pointer-events: none;
+            display: none;
+            z-index: 10;
+        }
+        #crosshair::before,
+        #crosshair::after {
+            content: '';
+            position: absolute;
+            background-color: #00ff88;
+            box-shadow: 0 0 2px #000;
+        }
+        #crosshair::before {
+            top: 9px;
+            left: 0;
+            width: 20px;
+            height: 2px;
+        }
+        #crosshair::after {
+            top: 0;
+            left: 9px;
+            width: 2px;
+            height: 20px;
+        }
+
+        /* 提示遮罩（未鎖定滑鼠時顯示） */
+        #overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #eee;
+            font-size: 20px;
+            gap: 8px;
+            z-index: 5;
+        }
+        #overlay.hidden {
+            display: none;
+        }
+        #overlay small {
+            font-size: 14px;
+            color: #aaa;
+        }
+
         #leaderboard-container {
-            width: 800px;
+            width: 92vw;
+            max-width: 1280px;
             background: #1e1e1e;
             padding: 20px;
             border-radius: 8px;
-            box-sizing: border-box;
+            border: 1px solid #333;
         }
         table {
             width: 100%;
@@ -84,13 +175,28 @@
 </head>
 <body>
 
-    <div id="stats">
-        <div>時間: <span id="time">30</span>s</div>
+    <div id="controls">
+        <div class="stat-group">
+            <div>時間: <span id="time">30</span>s</div>
+            <div>分數: <span id="score">0</span></div>
+        </div>
+
+        <div class="sens-group">
+            <label for="sens-slider">靈敏度:</label>
+            <input type="range" id="sens-slider" min="0.1" max="3.0" step="0.05" value="1.0">
+            <span id="sens-value">1.00x</span>
+        </div>
+
         <button id="start-btn" onclick="startGame()">開始遊戲</button>
-        <div>分數: <span id="score">0</span></div>
     </div>
 
-    <div id="game-container"></div>
+    <div id="game-container">
+        <div id="crosshair"></div>
+        <div id="overlay">
+            <div>按下「開始遊戲」進入打靶</div>
+            <small>遊戲中將自動鎖定滑鼠以套用自訂靈敏度（按 ESC 可隨時解除鎖定）</small>
+        </div>
+    </div>
 
     <div id="leaderboard-container">
         <h2>🏆 全球排行榜</h2>
@@ -102,41 +208,122 @@
                     <th>擊殺數 (分數)</th>
                 </tr>
             </thead>
-            <tbody id="leaderboard-body">
-                </tbody>
+            <tbody id="leaderboard-body"></tbody>
         </table>
     </div>
 
     <script>
         let score = 0;
         let timeLeft = 30;
-        let gameInterval;
+        let gameInterval = null;
         let isPlaying = false;
 
+        // 靈敏度設定（預設讀取上次儲存的數值）
+        let sensitivity = parseFloat(localStorage.getItem('aim_sens')) || 1.0;
+
+        // 自訂準心與目標座標
+        let crosshairX = 0;
+        let crosshairY = 0;
+        let targetX = 0;
+        let targetY = 0;
+        const TARGET_RADIUS = 22; // 對應 CSS 44px / 2
+
         const gameContainer = document.getElementById('game-container');
+        const crosshair = document.getElementById('crosshair');
+        const overlay = document.getElementById('overlay');
         const scoreDisplay = document.getElementById('score');
         const timeDisplay = document.getElementById('time');
         const startBtn = document.getElementById('start-btn');
+        const sensSlider = document.getElementById('sens-slider');
+        const sensValue = document.getElementById('sens-value');
 
-        // 頁面載入時先抓取一次排行榜
+        // 初始化靈敏度 UI
+        sensSlider.value = sensitivity;
+        sensValue.textContent = `${sensitivity.toFixed(2)}x`;
+
+        sensSlider.addEventListener('input', (e) => {
+            sensitivity = parseFloat(e.target.value);
+            sensValue.textContent = `${sensitivity.toFixed(2)}x`;
+            localStorage.setItem('aim_sens', sensitivity);
+        });
+
         window.onload = fetchLeaderboard;
+
+        // 監聽滑鼠鎖定狀態變化
+        document.addEventListener('pointerlockchange', () => {
+            const isLocked = document.pointerLockElement === gameContainer;
+            if (isLocked) {
+                crosshair.style.display = 'block';
+                overlay.classList.add('hidden');
+            } else {
+                crosshair.style.display = 'none';
+                if (isPlaying) {
+                    overlay.innerHTML = '<div>已暫停鎖定</div><small>點擊畫面重新鎖定滑鼠並繼續打靶</small>';
+                    overlay.classList.remove('hidden');
+                }
+            }
+        });
+
+        // 在鎖定狀態下，用靈敏度倍率計算準心位置
+        document.addEventListener('mousemove', (e) => {
+            if (document.pointerLockElement !== gameContainer) return;
+
+            crosshairX += e.movementX * sensitivity;
+            crosshairY += e.movementY * sensitivity;
+
+            // 限制準心不超出遊戲區域
+            crosshairX = Math.max(0, Math.min(gameContainer.clientWidth, crosshairX));
+            crosshairY = Math.max(0, Math.min(gameContainer.clientHeight, crosshairY));
+
+            updateCrosshairPosition();
+        });
+
+        // 點擊事件：未鎖定時先鎖定；已鎖定時判定是否命中
+        gameContainer.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return; // 只偵測滑鼠左鍵
+            if (!isPlaying) return;
+
+            if (document.pointerLockElement !== gameContainer) {
+                gameContainer.requestPointerLock();
+                return;
+            }
+
+            // 計算準心與標靶圓心的距離
+            const dist = Math.hypot(crosshairX - targetX, crosshairY - targetY);
+            if (dist <= TARGET_RADIUS) {
+                score++;
+                scoreDisplay.textContent = score;
+                spawnTarget();
+            }
+        });
+
+        function updateCrosshairPosition() {
+            crosshair.style.transform = `translate(${crosshairX}px, ${crosshairY}px)`;
+        }
 
         function startGame() {
             if (isPlaying) return;
-            
+
             isPlaying = true;
             score = 0;
             timeLeft = 30;
-            scoreDisplay.innerText = score;
-            timeDisplay.innerText = timeLeft;
+            scoreDisplay.textContent = score;
+            timeDisplay.textContent = timeLeft;
             startBtn.disabled = true;
-            gameContainer.innerHTML = ''; // 清空場地
+
+            // 將準心重置在畫面正中央
+            crosshairX = gameContainer.clientWidth / 2;
+            crosshairY = gameContainer.clientHeight / 2;
+            updateCrosshairPosition();
+
+            // 鎖定滑鼠
+            gameContainer.requestPointerLock();
 
             spawnTarget();
 
             gameInterval = setInterval(() => {
                 timeLeft--;
-                timeDisplay.innerText = timeLeft;
+                timeDisplay.textContent = timeLeft;
 
                 if (timeLeft <= 0) {
                     endGame();
@@ -146,29 +333,31 @@
 
         function spawnTarget() {
             if (!isPlaying) return;
-            
-            // 確保每次畫面上只有一個目標（訓練甩槍與定位）
-            gameContainer.innerHTML = ''; 
+
+            // 移除舊標靶（保留準心與遮罩）
+            const oldTarget = gameContainer.querySelector('.target');
+            if (oldTarget) oldTarget.remove();
 
             const target = document.createElement('div');
             target.classList.add('target');
 
-            // 隨機計算座標，確保靶不會超出邊界 (考慮靶的半徑 20px)
-            const maxX = gameContainer.clientWidth - 40;
-            const maxY = gameContainer.clientHeight - 40;
-            
-            const randomX = Math.floor(Math.random() * maxX) + 20;
-            const randomY = Math.floor(Math.random() * maxY) + 20;
+            const padding = TARGET_RADIUS + 10;
+            const maxX = gameContainer.clientWidth - padding * 2;
+            const maxY = gameContainer.clientHeight - padding * 2;
 
-            target.style.left = `${randomX}px`;
-            target.style.top = `${randomY}px`;
+            // 避免新標靶剛好生在上一顆原地（距離至少 80px）
+            let newX, newY, attempts = 0;
+            do {
+                newX = Math.floor(Math.random() * maxX) + padding;
+                newY = Math.floor(Math.random() * maxY) + padding;
+                attempts++;
+            } while (Math.hypot(newX - targetX, newY - targetY) < 80 && attempts < 10);
 
-            // 點擊事件
-            target.onmousedown = () => {
-                score++;
-                scoreDisplay.innerText = score;
-                spawnTarget(); // 點掉後馬上生出下一個
-            };
+            targetX = newX;
+            targetY = newY;
+
+            target.style.left = `${targetX}px`;
+            target.style.top = `${targetY}px`;
 
             gameContainer.appendChild(target);
         }
@@ -176,19 +365,28 @@
         async function endGame() {
             isPlaying = false;
             clearInterval(gameInterval);
-            gameContainer.innerHTML = '';
-            startBtn.disabled = false;
-            startBtn.innerText = "再玩一次";
 
-            // 遊戲結束，要求輸入名稱
+            // 解除滑鼠鎖定，讓玩家能正常輸入名稱
+            if (document.pointerLockElement) {
+                document.exitPointerLock();
+            }
+
+            const oldTarget = gameContainer.querySelector('.target');
+            if (oldTarget) oldTarget.remove();
+
+            overlay.innerHTML = `<div>時間到！本局分數：${score}</div><small>點擊「再玩一次」開始新挑戰</small>`;
+            overlay.classList.remove('hidden');
+
+            startBtn.disabled = false;
+            startBtn.textContent = '再玩一次';
+
             setTimeout(async () => {
-                const playerName = prompt(`時間到！你的分數是: ${score}\n請輸入你的大名上傳排行榜：`, "Player");
-                
+                const playerName = prompt(`時間到！你的分數是: ${score}\n請輸入你的大名上傳排行榜：`, 'Player');
                 if (playerName) {
                     await submitScore(playerName, score);
                     await fetchLeaderboard();
                 }
-            }, 100);
+            }, 150);
         }
 
         // --- 與後端 API 互動 ---
@@ -201,7 +399,7 @@
                     body: JSON.stringify({ name, score })
                 });
             } catch (err) {
-                console.error("上傳分數失敗", err);
+                console.error('上傳分數失敗', err);
             }
         }
 
@@ -209,21 +407,27 @@
             try {
                 const response = await fetch('/api/leaderboard');
                 const data = await response.json();
-                
+
                 const tbody = document.getElementById('leaderboard-body');
                 tbody.innerHTML = '';
 
                 data.forEach((entry, index) => {
                     const row = document.createElement('tr');
-                    row.innerHTML = `
-                        <td>#${index + 1}</td>
-                        <td>${entry.name}</td>
-                        <td>${entry.score}</td>
-                    `;
+
+                    const rankCell = document.createElement('td');
+                    rankCell.textContent = `#${index + 1}`;
+
+                    const nameCell = document.createElement('td');
+                    nameCell.textContent = entry.name; // 改用 textContent 防止 XSS
+
+                    const scoreCell = document.createElement('td');
+                    scoreCell.textContent = entry.score;
+
+                    row.append(rankCell, nameCell, scoreCell);
                     tbody.appendChild(row);
                 });
             } catch (err) {
-                console.error("無法取得排行榜", err);
+                console.error('無法取得排行榜', err);
             }
         }
     </script>
